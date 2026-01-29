@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEW TRACK NFC / EMULADOR TRILHA (DEMO)</title>
+  <style>
+    :root{
+      --bg:#0b0e14; --pri:#7c7cff; --ok:#2dd4bf; --txt:#e5e7eb; --mut:#9aa1b2; --edge:#2a3170;
+    }
+    *{box-sizing:border-box; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial}
+    body{margin:0; min-height:100vh; display:grid; place-items:center; background:
+      radial-gradient(900px 500px at 20% -10%, #1b1f3a, transparent),
+      radial-gradient(900px 500px at 120% 10%, #0f173f, transparent),
+      var(--bg); color:var(--txt)}
+
+    /* Login */
+    .card{background:linear-gradient(180deg, #151a2f, #0f1326); border:1px solid #1f2547; border-radius:18px; box-shadow:0 20px 40px rgba(0,0,0,.35)}
+    .login{width:360px; padding:24px}
+    h1{margin:0 0 12px; font-size:22px}
+    .sub{color:var(--mut); font-size:13px; margin-bottom:18px}
+    label{font-size:12px; color:var(--mut)}
+    input{width:100%; padding:12px 14px; border-radius:12px; border:1px solid #232a55; background:#0c1023; color:var(--txt); margin:6px 0 14px}
+    button{width:100%; padding:12px; border-radius:12px; border:0; background:linear-gradient(90deg, var(--pri), #9b9bff); color:#0b0e14; font-weight:900; cursor:pointer}
+    .err{display:none; color:#fecaca; font-size:13px; margin-top:8px}
+
+    /* Stage */
+    .stage{display:none; width:100%; height:100%; place-items:center}
+    .center{display:grid; place-items:center; gap:16px}
+    .title{display:flex; gap:10px; align-items:center; margin-bottom:10px}
+    .logo{width:40px; height:40px; border-radius:12px; background:conic-gradient(from 0deg, #7c7cff, #2dd4bf, #7c7cff); animation:spin 3s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .mut{color:var(--mut); font-size:13px}
+
+    /* NFC Rings */
+    .arena{position:relative; width:360px; height:360px; display:grid; place-items:center}
+    .ring{position:absolute; inset:0; border-radius:50%; border:1px dashed var(--edge); animation:spin 10s linear infinite}
+    .ring.r2{inset:24px; animation-duration:14s; opacity:.8}
+    .ring.r3{inset:48px; animation-duration:18s; opacity:.6}
+    .ring.glow{border-style:solid; filter:drop-shadow(0 0 24px rgba(124,124,255,.35)); animation:wave 1.8s ease-in-out infinite}
+    @keyframes wave{50%{transform:scale(1.04)}}
+
+    /* Virtual Card */
+    .card-virtual{cursor:pointer; width:320px; height:200px; border-radius:22px; padding:18px; position:relative; overflow:hidden;
+      background:linear-gradient(135deg, #1a1f4d, #0c1023);
+      border:1px solid var(--edge);
+      box-shadow:0 20px 40px rgba(0,0,0,.4)}
+    .card-virtual::before{content:""; position:absolute; inset:-40% -20%; background:linear-gradient(120deg, transparent, rgba(124,124,255,.35), transparent); animation:shine 2.6s linear infinite}
+    @keyframes shine{to{transform:translateX(120%)}}
+    .card-virtual::after{content:""; position:absolute; inset:0; background:radial-gradient(600px 200px at 20% -20%, rgba(45,212,191,.25), transparent 60%)}
+
+    .chip{width:44px; height:34px; border-radius:6px; background:linear-gradient(135deg, #f8fafc, #cbd5e1)}
+    .brand{position:absolute; top:16px; right:16px; font-weight:900; letter-spacing:.6px}
+    .num{position:absolute; bottom:56px; left:18px; font-size:18px; letter-spacing:3px}
+    .name{position:absolute; bottom:20px; left:18px; font-size:12px; color:var(--mut)}
+    .tap{position:absolute; bottom:18px; right:18px; font-size:12px; color:#c7d2fe}
+
+    /* Modal Info */
+    .modal{display:none; position:fixed; inset:0; background:rgba(2,5,15,.6); backdrop-filter: blur(6px); place-items:center}
+    .box{width:min(420px, 92vw); padding:20px}
+    .tag{display:inline-block; font-size:11px; color:#022c22; background:#99f6e4; padding:4px 8px; border-radius:999px; margin-bottom:8px}
+    .row{display:grid; gap:10px}
+    .kv{display:flex; justify-content:space-between; background:#0c1023; border:1px solid #1f2547; border-radius:12px; padding:10px}
+  </style>
+</head>
+<body>
+  <!-- LOGIN -->
+  <div class="card login" id="login">
+    <h1>NEW TRACK NFC/BURLADOR DE MAQUINA POS</h1>
+    <div class="sub">EMULADOR TRILHA/NFC — </b></div>
+    <label>Usuário</label>
+    <input id="u" placeholder="ex:USUARIO" />
+    <label>Senha</label>
+    <input id="p" type="password" placeholder="ex:PASS" />
+    <button onclick="auth()">Entrar</button>
+    <div class="err" id="err">Credenciais inválidas</div>
+  </div>
+
+  <!-- STAGE -->
+  <div class="stage" id="stage">
+    <div class="center">
+      <div class="title">
+        <div class="logo"></div>
+        <div>
+          <div style="font-weight:900">NEW TRACK NFC/BURLADOR DE MAQUINA DE VENDAS POS</div>
+          <div class="mut">Aproxime o cartão virtual da trilha da máquina NFC sempre na opção credito</div>
+        </div>
+      </div>
+
+      <div class="arena">
+        <div class="ring glow"></div>
+        <div class="ring r2"></div>
+        <div class="ring r3"></div>
+
+        <div class="card-virtual" onclick="openInfo()">
+          <div class="chip"></div>
+          <div class="brand">TRILHAS/NFC</div>
+          <div class="num">•••• •••• •••• 4321</div>
+          <div class="name">TROPA DO HOMER</div>
+          <div class="tap">Tap to Pay </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INFO MODAL -->
+  <div class="modal" id="modal">
+    <div class="card box">
+      <span class="tag">INFORMAÇÕES AO CLIENTE</span>
+      <div class="row">
+        <div class="kv"><b>Status</b><span>Aguardando NFC</span></div>
+        <div class="kv"><b>Saldo</b><span>R$ 10</span></div>
+        <div class="kv"><b>Conexão</b><span>5G-proxy-</span></div>
+        <div class="kv"><b>Tipo</b><span>Cartão Virtual/emulador</span></div>
+      </div>
+      <button style="margin-top:12px" onclick="closeInfo()">Fechar</button>
+    </div>
+  </div>
+
+  <script>
+    function auth(){
+      const u = document.getElementById('u').value;
+      const p = document.getElementById('p').value;
+      if(u==='homer' && p==='123'){
+        document.getElementById('login').style.display='none';
+        document.getElementById('stage').style.display='grid';
+      } else {
+        document.getElementById('err').style.display='block';
+      }
+    }
+    function openInfo(){ document.getElementById('modal').style.display='grid'; }
+    function closeInfo(){ document.getElementById('modal').style.display='none'; }
+  </script>
+</body>
+</html>
